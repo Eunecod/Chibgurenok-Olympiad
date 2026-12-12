@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "chibgurenok-olympiad-backend"
+version = "0.1.0"
+description = "Backend олимпиадной платформы Chibgurenok-Olympiad"
+requires-python = ">=3.12"
+dependencies = [
+    "aiosqlite>=0.20,<0.21",
+    "bcrypt>=4.2.1,<5",
+    "fastapi>=0.115.6,<0.116",
+    "pillow>=11.1,<12",
+    "pydantic>=2.10.3,<3",
+    "PyJWT>=2.10.1,<3",
+    "python-multipart>=0.0.19",
+    "SQLAlchemy>=2.0.36,<2.1",
+    "tzdata>=2024.2",
+    "uvicorn>=0.32.1,<0.33",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx>=0.28,<1",
+    "pytest>=8.3,<9",
+]
+
+[project.scripts]
+olympiad = "olympiad.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/olympiad"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

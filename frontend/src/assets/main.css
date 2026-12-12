@@ -1,0 +1,232 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+
+@theme {
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Фирменный тёмно-синий цвет из логотипа БГУ */
+  --color-brand-50: #eef5fc;
+  --color-brand-100: #d9e8f8;
+  --color-brand-200: #b6d1f0;
+  --color-brand-300: #86b2e4;
+  --color-brand-400: #5590d3;
+  --color-brand-500: #3573bd;
+  --color-brand-600: #265c9f;
+  --color-brand-700: #1f4a82;
+  --color-brand-800: #1d3d6a;
+  --color-brand-900: #1a3358;
+
+  /* Тёплый акцент (шарф манула) */
+  --color-accent-400: #ee7d6f;
+  --color-accent-500: #e4604f;
+
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.06), 0 4px 16px rgb(15 23 42 / 0.05);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-800 antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+
+  dialog {
+    @apply m-auto;
+  }
+}
+
+/*
+ * Общие компоненты интерфейса. Все страницы собираются из этих классов,
+ * поэтому внешний вид меняется в одном месте.
+ */
+@layer components {
+  /* --- Кнопки --- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors;
+    @apply cursor-pointer select-none disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand-700 text-white hover:bg-brand-800;
+  }
+  .btn-secondary {
+    @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-100;
+  }
+  .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-700;
+  }
+  .btn-ghost {
+    @apply text-brand-700 hover:bg-brand-50;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+  .btn-block {
+    @apply w-full;
+  }
+
+  /* --- Формы --- */
+  .input {
+    @apply block w-full rounded-lg border-slate-300 bg-white text-sm shadow-sm placeholder:text-slate-400;
+    @apply focus:border-brand-500 focus:ring-brand-500 disabled:bg-slate-100 disabled:text-slate-500;
+    @apply aria-invalid:border-red-500;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-slate-700;
+  }
+  .hint {
+    @apply mt-1 text-xs text-slate-500;
+  }
+  .field-error {
+    @apply mt-1 text-xs text-red-600;
+  }
+  .check {
+    @apply size-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500;
+  }
+  .radio {
+    @apply size-4 border-slate-300 text-brand-600 focus:ring-brand-500;
+  }
+
+  /* Строка с вариантом ответа: подсвечивается, когда вариант выбран */
+  .choice {
+    @apply flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm transition-colors;
+    @apply hover:border-brand-300 hover:bg-brand-50/50 has-checked:border-brand-500 has-checked:bg-brand-50;
+    @apply has-disabled:cursor-default has-disabled:hover:border-slate-200 has-disabled:hover:bg-white has-disabled:has-checked:border-brand-500 has-disabled:has-checked:bg-brand-50;
+  }
+
+  /* --- Контейнеры --- */
+  .card {
+    @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-card sm:p-6;
+  }
+  .page {
+    @apply mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10;
+  }
+  .page-narrow {
+    @apply mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-10;
+  }
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-brand-900 sm:text-3xl;
+  }
+  .page-subtitle {
+    @apply mt-1 text-slate-600;
+  }
+  .section-title {
+    @apply text-lg font-semibold text-brand-900;
+  }
+
+  /* --- Бейджи и уведомления --- */
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+  .badge-brand {
+    @apply bg-brand-100 text-brand-800;
+  }
+  .badge-green {
+    @apply bg-emerald-100 text-emerald-800;
+  }
+  .badge-amber {
+    @apply bg-amber-100 text-amber-800;
+  }
+  .badge-red {
+    @apply bg-red-100 text-red-800;
+  }
+  .badge-gray {
+    @apply bg-slate-100 text-slate-700;
+  }
+
+  .alert {
+    @apply flex items-start gap-3 rounded-lg border px-4 py-3 text-sm;
+  }
+  .alert-info {
+    @apply border-brand-200 bg-brand-50 text-brand-900;
+  }
+  .alert-success {
+    @apply border-emerald-200 bg-emerald-50 text-emerald-900;
+  }
+  .alert-warning {
+    @apply border-amber-200 bg-amber-50 text-amber-900;
+  }
+  .alert-error {
+    @apply border-red-200 bg-red-50 text-red-900;
+  }
+
+  /* --- Таблицы --- */
+  .table-wrap {
+    @apply overflow-x-auto rounded-xl border border-slate-200 bg-white;
+  }
+  .table {
+    @apply w-full text-left text-sm;
+  }
+  .table thead {
+    @apply bg-slate-50 text-xs uppercase tracking-wide text-slate-500;
+  }
+  .table th {
+    @apply px-4 py-3 font-medium whitespace-nowrap;
+  }
+  .table td {
+    @apply px-4 py-3;
+  }
+  .table tbody tr {
+    @apply border-t border-slate-100 hover:bg-slate-50;
+  }
+
+  /* --- Навигация --- */
+  .nav-link {
+    @apply rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-brand-800;
+  }
+  .nav-link.router-link-active {
+    @apply bg-brand-50 text-brand-800;
+  }
+
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lg;
+  }
+}
+
+/* --- Анимации --- */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.15s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition: all 0.25s ease;
+}
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(-0.5rem);
+}
+.toast-move {
+  transition: transform 0.25s ease;
+}
+
+dialog.modal::backdrop {
+  background: rgb(15 23 42 / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,10 +1,16 @@
 # backend
-backend/database/app.db
-backend/*/__pycache__/*
-backend/__pycache__/*
-backend/.venv/*
+backend/database/
+backend/storage/
+backend/.venv/
+backend/.pytest_cache/
+backend/dist/
+backend/src/*.egg-info/
+**/__pycache__/
 
 # frontend
-frontend/node_modules/*
-frontend/obj/Debug/*
-frontend/.vscode/*
+frontend/node_modules/
+frontend/dist/
+
+# deployment
+.env
+backups/
