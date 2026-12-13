@@ -1,4 +1,5 @@
 from asyncio import to_thread
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.security import OAuth2PasswordRequestForm
@@ -21,12 +22,7 @@ from .deps import ROLE_ADMIN, ROLE_USER, Principal, RequireAuthenticated
 Router: APIRouter = APIRouter()
 Limiter: RateLimiter = RateLimiter(LOGIN_MAX_ATTEMPTS, LOGIN_BLOCK_SECONDS)
 
-_COOKIE: dict = {
-    "key": "access_token",
-    "httponly": True,
-    "samesite": "lax",
-    "secure": COOKIE_SECURE,
-}
+_COOKIE_NAME: str = "access_token"
 
 
 async def _Authenticate(
@@ -55,9 +51,9 @@ async def _Authenticate(
 @Router.post("/login")
 async def Login_Endpoint(
     response: Response,
-    Data: OAuth2PasswordRequestForm = Depends(),
-    db: AsyncSession = Depends(GetDatabase),
-) -> dict:
+    Data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    db: Annotated[AsyncSession, Depends(GetDatabase)],
+) -> dict[str, object]:
     sKey: str = Data.username.strip().lower()
     if Limiter.IsBlocked(sKey):
         raise HTTPException(
@@ -73,7 +69,12 @@ async def Login_Endpoint(
     sRole, nID, sFullname = Found
     sToken: str = TokenCreate({"fullname": sFullname}, nID, sRole)
     response.set_cookie(
-        value=sToken, max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60, **_COOKIE
+        key=_COOKIE_NAME,
+        value=sToken,
+        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        httponly=True,
+        samesite="lax",
+        secure=COOKIE_SECURE,
     )
 
     return {
@@ -85,32 +86,32 @@ async def Login_Endpoint(
 
 
 @Router.get("/logout")
-async def Logout_Endpoint(response: Response) -> dict:
+async def Logout_Endpoint(response: Response) -> dict[str, object]:
     response.delete_cookie(
-        key=_COOKIE["key"], httponly=True, samesite="lax", secure=COOKIE_SECURE
+        key=_COOKIE_NAME, httponly=True, samesite="lax", secure=COOKIE_SECURE
     )
     return {}
 
 
 @Router.get("/protected")
 async def Protected_Endpoint(
-    _principal: Principal = Depends(RequireAuthenticated),
-) -> dict:
+    _principal: Annotated[Principal, Depends(RequireAuthenticated)],
+) -> dict[str, object]:
     return {"session": True}
 
 
 @Router.get("/admin/verification")
 async def Protected_Admin_Endpoint(
-    principal: Principal = Depends(RequireAuthenticated),
-) -> dict:
+    principal: Annotated[Principal, Depends(RequireAuthenticated)],
+) -> dict[str, object]:
     return {"session": principal.role == ROLE_ADMIN}
 
 
 @Router.post("/signup")
 async def Signup_Endpoint(
-    Data: SignupIn, db: AsyncSession = Depends(GetDatabase)
-) -> dict:
-    listUser: list = await RegisterAccounts(
+    Data: SignupIn, db: Annotated[AsyncSession, Depends(GetDatabase)]
+) -> dict[str, object]:
+    listUser: list[dict[str, str]] = await RegisterAccounts(
         db,
         [(Data.school, Data.level, Data.fullname)],
         [s.id for s in Data.subscribers],
@@ -120,10 +121,12 @@ async def Signup_Endpoint(
 
 @Router.post("/signup/csv")
 async def SignupCSV_Endpoint(
-    Data: SignupCsvIn, db: AsyncSession = Depends(GetDatabase)
-) -> dict:
-    listRows: list = [(row.school, row.level, row.fullname) for row in Data.CSV]
-    listUser: list = await RegisterAccounts(
+    Data: SignupCsvIn, db: Annotated[AsyncSession, Depends(GetDatabase)]
+) -> dict[str, object]:
+    listRows: list[tuple[str, str, str]] = [
+        (row.school, row.level, row.fullname) for row in Data.CSV
+    ]
+    listUser: list[dict[str, str]] = await RegisterAccounts(
         db, listRows, [s.id for s in Data.subscribers]
     )
     return {"signup_csv": listUser}

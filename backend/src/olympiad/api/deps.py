@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Annotated
 
 from fastapi import Depends, Request
 from fastapi.exceptions import HTTPException
@@ -15,7 +16,7 @@ ROLE_ADMIN: str = "admin"
 class Principal:
     id: int
     role: str
-    payload: dict
+    payload: dict[str, object]
 
 
 def _Unauthorized() -> HTTPException:
@@ -40,22 +41,25 @@ def _ExtractToken(request: Request) -> str | None:
 
 
 async def RequireAuthenticated(request: Request) -> Principal:
-    Payload: dict = TokenRead(_ExtractToken(request))
-    sRole: str = Payload.get("role", "")
+    Payload: dict[str, object] = TokenRead(_ExtractToken(request))
+    sRole: object = Payload.get("role", "")
 
-    if sRole not in (ROLE_USER, ROLE_ADMIN):
+    if not isinstance(sRole, str) or sRole not in (ROLE_USER, ROLE_ADMIN):
         raise _Unauthorized()
 
+    Sub: object = Payload.get("sub")
+    if not isinstance(Sub, (str, int)):
+        raise _Unauthorized()
     try:
-        nID: int = int(Payload.get("sub"))
-    except (TypeError, ValueError):
-        raise _Unauthorized()
+        nID: int = int(Sub)
+    except ValueError:
+        raise _Unauthorized() from None
 
     return Principal(id=nID, role=sRole, payload=Payload)
 
 
 async def RequireUser(
-    principal: Principal = Depends(RequireAuthenticated),
+    principal: Annotated[Principal, Depends(RequireAuthenticated)],
 ) -> Principal:
     if principal.role != ROLE_USER:
         raise HTTPException(status_code=403, detail="Forbidden")
@@ -63,8 +67,8 @@ async def RequireUser(
 
 
 async def RequireAdmin(
-    principal: Principal = Depends(RequireAuthenticated),
-    db: AsyncSession = Depends(GetDatabase),
+    principal: Annotated[Principal, Depends(RequireAuthenticated)],
+    db: Annotated[AsyncSession, Depends(GetDatabase)],
 ) -> Principal:
     if principal.role != ROLE_ADMIN:
         raise HTTPException(status_code=403, detail="Forbidden")

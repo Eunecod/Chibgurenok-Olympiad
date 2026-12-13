@@ -1,4 +1,5 @@
 import json
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,8 +26,8 @@ Router: APIRouter = APIRouter(prefix="/admin", dependencies=[Depends(RequireAdmi
 
 @Router.post("/create/discipline")
 async def Create_Discipline_Endpoint(
-    Data: DisciplineIn, db: AsyncSession = Depends(GetDatabase)
-) -> dict:
+    Data: DisciplineIn, db: Annotated[AsyncSession, Depends(GetDatabase)]
+) -> dict[str, object]:
     db.add(CDisciplines(Subject=Data.subject, Level=Data.level))
     await db.commit()
 
@@ -35,12 +36,12 @@ async def Create_Discipline_Endpoint(
 
 @Router.post("/create/olympiad")
 async def Create_Olympiad_Endpoint(
-    Data: OlympiadCreateIn, db: AsyncSession = Depends(GetDatabase)
-) -> dict:
+    Data: OlympiadCreateIn, db: Annotated[AsyncSession, Depends(GetDatabase)]
+) -> dict[str, object]:
     if await db.get(CDisciplines, Data.olympiad.discipline) is None:
         raise HTTPException(status_code=404, detail="Discipline not found")
 
-    listBody: list = [
+    listBody: list[dict[str, object]] = [
         {
             "id": question.id,
             "type": question.type,
@@ -53,7 +54,7 @@ async def Create_Olympiad_Endpoint(
         }
         for question in Data.questions
     ]
-    listReply: list = [
+    listReply: list[dict[str, object]] = [
         {"id": question.id, "score": question.score, "correct": question.correct}
         for question in Data.questions
     ]
@@ -84,17 +85,17 @@ async def Create_Olympiad_Endpoint(
 
 @Router.get("/result")
 async def Get_Result_Endpoint(
-    subject: str = Query(""),
-    level: str = Query(""),
-    db: AsyncSession = Depends(GetDatabase),
-) -> dict:
+    db: Annotated[AsyncSession, Depends(GetDatabase)],
+    subject: Annotated[str, Query()] = "",
+    level: Annotated[str, Query()] = "",
+) -> dict[str, object]:
     return {"results": await ListResults(db, subject, level)}
 
 
 @Router.get("/get/reply/{result_id}")
 async def Get_Reply_Endpoint(
-    result_id: int, db: AsyncSession = Depends(GetDatabase)
-) -> dict:
+    result_id: int, db: Annotated[AsyncSession, Depends(GetDatabase)]
+) -> dict[str, object]:
     Result: CResults | None = await db.get(CResults, result_id)
     if Result is None:
         raise HTTPException(status_code=404, detail="Result not found")
@@ -112,18 +113,20 @@ async def Get_Reply_Endpoint(
 
 @Router.post("/update/reply/{result_id}")
 async def Update_Reply_Endpoint(
-    result_id: int, Data: ReplyUpdateIn, db: AsyncSession = Depends(GetDatabase)
-) -> dict:
+    result_id: int,
+    Data: ReplyUpdateIn,
+    db: Annotated[AsyncSession, Depends(GetDatabase)],
+) -> dict[str, object]:
     Result: CResults | None = await db.get(CResults, result_id)
     if Result is None:
         raise HTTPException(status_code=404, detail="Result not found")
 
-    listBody: list = [
+    listBody: list[dict[str, object]] = [
         {"id": item.id, "answer": item.answer, "point": item.point or 0}
         for item in Data.reply_body
     ]
     Result.Reply_Body = json.dumps(listBody)
-    Result.Assessed = sum(item["point"] for item in listBody)
+    Result.Assessed = sum(item.point or 0 for item in Data.reply_body)
     await db.commit()
 
     return {}
@@ -131,11 +134,11 @@ async def Update_Reply_Endpoint(
 
 @Router.post("/create/administrator")
 async def Create_Administrator_Endpoint(
-    Data: AdministratorIn, db: AsyncSession = Depends(GetDatabase)
-) -> dict:
+    Data: AdministratorIn, db: Annotated[AsyncSession, Depends(GetDatabase)]
+) -> dict[str, object]:
     try:
         await CreateAdministrator(db, Data.fullname, Data.login, Data.password)
     except LoginTakenError:
-        raise HTTPException(status_code=409, detail="Login already taken")
+        raise HTTPException(status_code=409, detail="Login already taken") from None
 
     return {}

@@ -4,12 +4,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..db import CAccounts, CDisciplines, COlympiads, CResults
 
 
-async def ListDisciplines(db: AsyncSession) -> list:
+async def ListDisciplines(db: AsyncSession) -> list[dict[str, object]]:
     _rows = (await db.execute(select(CDisciplines))).scalars().all()
     return [{"id": row.ID, "subject": row.Subject, "level": row.Level} for row in _rows]
 
 
-async def ListResults(db: AsyncSession, sSubject: str = "", sLevel: str = "") -> list:
+async def ListResults(
+    db: AsyncSession, sSubject: str = "", sLevel: str = ""
+) -> list[dict[str, object]]:
     """Результаты с данными аккаунта и дисциплины. Заданные фильтры объединяются по И."""
     Query = (
         select(
@@ -33,13 +35,17 @@ async def ListResults(db: AsyncSession, sSubject: str = "", sLevel: str = "") ->
 
     return [
         {
-            "id": row.ID,
-            "class": row.Class,
-            "login": row.Login,
-            "subject": row.Subject,
-            "level": row.Level,
-            "assessed": row.Assessed,
-            "reply_body": row.Reply_Body,
+            "id": nID,
+            "class": sClass,
+            "login": sLogin,
+            "subject": sSubject,
+            "level": sLevel,
+            "assessed": nAssessed,
+            "reply_body": sReplyBody,
         }
-        for row in (await db.execute(Query)).all()
+        for nID, nAssessed, sReplyBody, sClass, sLogin, sSubject, sLevel in (
+            await db.execute(Query)
+        )
+        .tuples()
+        .all()
     ]

@@ -26,7 +26,7 @@ def create_admin(sFullname: str = "", sLogin: str = "", sPassword: str = "") -> 
 
     try:
         # Те же правила, что и у API: длина логина и пароля, непустое ФИО.
-        AdministratorIn(fullname=sFullname, login=sLogin, password=sPassword)
+        _ = AdministratorIn(fullname=sFullname, login=sLogin, password=sPassword)
     except ValueError as error:
         print(f"Некорректные данные: {error}", file=sys.stderr)
         return 1

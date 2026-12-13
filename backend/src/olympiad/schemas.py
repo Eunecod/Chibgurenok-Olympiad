@@ -1,13 +1,20 @@
 """Pydantic-схемы входящих запросов. Имена полей совпадают с тем, что отправляет фронтенд."""
 
-from typing import Annotated, Any
+from typing import Annotated, ClassVar, cast
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    JsonValue,
+    model_validator,
+)
 
 from .config import MAX_SIGNUP_ROWS
 
 
-def _Clean(value: Any) -> Any:
+def _Clean(value: object) -> object:
     if value is None:
         return ""
     if isinstance(value, (int, float)) and not isinstance(value, bool):
@@ -29,7 +36,7 @@ FileName = Annotated[
 
 
 class _Schema(BaseModel):
-    model_config = ConfigDict(extra="ignore")
+    model_config: ClassVar[ConfigDict] = ConfigDict(extra="ignore")
 
 
 # --- Регистрация ---------------------------------------------------------
@@ -51,7 +58,9 @@ class SignupRow(_Schema):
     level: Text = Field(alias="Класс", min_length=1)
     fullname: Text = Field(alias="ФИО", min_length=1)
 
-    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="ignore", populate_by_name=True
+    )
 
 
 class SignupCsvIn(_Schema):
@@ -60,17 +69,26 @@ class SignupCsvIn(_Schema):
 
     @model_validator(mode="before")
     @classmethod
-    def _DropBlankRows(cls, data: Any) -> Any:
-        if isinstance(data, dict) and isinstance(data.get("CSV"), list):
-            data["CSV"] = [
+    def _DropBlankRows(cls, data: object) -> object:
+        if not isinstance(data, dict):
+            return data
+
+        Payload = cast("dict[str, object]", data)
+        Rows = Payload.get("CSV")
+        if isinstance(Rows, list):
+            Payload["CSV"] = [
                 row
-                for row in data["CSV"]
+                for row in cast("list[object]", Rows)
                 if not (
                     isinstance(row, dict)
-                    and not any(str(v).strip() for v in row.values() if v is not None)
+                    and not any(
+                        str(v).strip()
+                        for v in cast("dict[str, object]", row).values()
+                        if v is not None
+                    )
                 )
             ]
-        return data
+        return Payload
 
 
 # --- Администрирование ----------------------------------------------------
@@ -103,7 +121,7 @@ class QuestionIn(_Schema):
     issue: LongText = ""
     image: FileRef = Field(default_factory=FileRef)
     options: list[OptionIn] = Field(default_factory=list, max_length=100)
-    correct: Any = None
+    correct: JsonValue = None
 
 
 class OlympiadIn(_Schema):
@@ -123,7 +141,7 @@ class OlympiadCreateIn(_Schema):
 
 class ReplyItem(_Schema):
     id: int
-    answer: Any = None
+    answer: JsonValue = None
     point: int | None = 0
 
 
@@ -137,7 +155,7 @@ class ReplyUpdateIn(_Schema):
 
 class SubmitItem(_Schema):
     id: int
-    answer: Any = None
+    answer: JsonValue = None
 
 
 class SubmitIn(_Schema):

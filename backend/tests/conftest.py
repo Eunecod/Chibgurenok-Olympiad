@@ -30,14 +30,14 @@ def today() -> int:
 def client():
     with TestClient(app) as _client:
         with sqlite3.connect(_TMP / "test.db") as db:
-            db.execute(
+            _ = db.execute(
                 "INSERT INTO Admin (Fullname, Login, Passhash, Active) VALUES (?, ?, ?, '1')",
                 ("Root Admin", ADMIN_LOGIN, CreatePasshash(ADMIN_PASSWORD)),
             )
         yield _client
 
 
-def Login(client: TestClient, sLogin: str, sPassword: str) -> dict:
+def Login(client: TestClient, sLogin: str, sPassword: str) -> dict[str, str]:
     """Возвращает заголовок Authorization; cookie клиента очищаются, чтобы роли не смешивались."""
     response = client.post(
         "/api/login", data={"username": sLogin, "password": sPassword}
@@ -48,5 +48,5 @@ def Login(client: TestClient, sLogin: str, sPassword: str) -> dict:
 
 
 @pytest.fixture(scope="session")
-def admin(client) -> dict:
+def admin(client: TestClient) -> dict[str, str]:
     return Login(client, ADMIN_LOGIN, ADMIN_PASSWORD)

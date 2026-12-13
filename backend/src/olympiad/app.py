@@ -1,6 +1,7 @@
+from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 
@@ -40,9 +41,11 @@ app.add_middleware(
 
 
 @app.middleware("http")
-async def SecurityHeaders(request: Request, call_next):
-    response = await call_next(request)
-    response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("X-Frame-Options", "DENY")
-    response.headers.setdefault("Referrer-Policy", "same-origin")
+async def SecurityHeaders(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    response: Response = await call_next(request)
+    _ = response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    _ = response.headers.setdefault("X-Frame-Options", "DENY")
+    _ = response.headers.setdefault("Referrer-Policy", "same-origin")
     return response

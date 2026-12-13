@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,7 +10,9 @@ Router: APIRouter = APIRouter()
 
 
 @Router.get("/health")
-async def Health_Endpoint(db: AsyncSession = Depends(GetDatabase)) -> dict:
+async def Health_Endpoint(
+    db: Annotated[AsyncSession, Depends(GetDatabase)],
+) -> dict[str, str]:
     """Проверка живости для Docker и мониторинга: приложение и база отвечают."""
-    await db.execute(text("SELECT 1"))
+    _ = await db.execute(text("SELECT 1"))
     return {"status": "ok"}

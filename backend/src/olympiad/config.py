@@ -59,7 +59,7 @@ def _GetSecretKey() -> str:
 DEBUG: bool = _GetBoolean("DEBUG")
 HOST: str = _GetString("HOST", "127.0.0.1")
 PORT: int = _GetInteger("PORT", 5000)
-CORS_ORIGINS: list = [
+CORS_ORIGINS: list[str] = [
     sOrigin.strip()
     for sOrigin in _GetString("CORS_ORIGINS", "http://localhost:8000").split(",")
     if sOrigin.strip()
@@ -95,10 +95,10 @@ MAX_UPLOAD_BYTES: int = _GetInteger("MAX_UPLOAD_MB", 20) * 1024 * 1024
 MAX_SIGNUP_ROWS: int = _GetInteger("MAX_SIGNUP_ROWS", 500)
 QUIZ_GRACE_SECONDS: int = _GetInteger("QUIZ_GRACE_SECONDS", 60)
 
-IMAGE_EXTENSIONS: frozenset = frozenset(
+IMAGE_EXTENSIONS: frozenset[str] = frozenset(
     {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
 )
-DOCUMENT_EXTENSIONS: frozenset = frozenset(
+DOCUMENT_EXTENSIONS: frozenset[str] = frozenset(
     {
         ".pdf",
         ".doc",

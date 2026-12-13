@@ -2,6 +2,7 @@ import re
 from asyncio import to_thread
 from io import BytesIO
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -26,7 +27,7 @@ def _Store(sName: str, Content: bytes) -> None:
     if Path(sName).suffix.lower() in IMAGE_EXTENSIONS:
         # Повторное сохранение через Pillow проверяет, что это действительно изображение, и сжимает его.
         with Image.open(BytesIO(Content)) as img:
-            img.load()
+            img.load()  # pyright: ignore[reportUnknownMemberType, reportUnusedCallResult]
             if Target.suffix.lower() in (".jpg", ".jpeg") and img.mode not in (
                 "RGB",
                 "L",
@@ -34,16 +35,16 @@ def _Store(sName: str, Content: bytes) -> None:
                 img = img.convert("RGB")
             img.save(Target, optimize=True, quality=80)
     else:
-        Target.write_bytes(Content)
+        _ = Target.write_bytes(Content)
 
 
 @Router.post("/admin/upload/file", dependencies=[Depends(RequireAdmin)])
 async def UploadFile_Olympiad_Endpoint(
-    Files: list[UploadFile] = File(..., alias="File"),
-) -> dict:
+    Files: Annotated[list[UploadFile], File(alias="File")],
+) -> dict[str, object]:
     UPLOAD_DIRECTORY.mkdir(parents=True, exist_ok=True)
 
-    listStore: list = []
+    listStore: list[tuple[str, bytes]] = []
     for blob in Files:
         sName: str = blob.filename or ""
         if (
@@ -64,13 +65,15 @@ async def UploadFile_Olympiad_Endpoint(
             await to_thread(_Store, sName, Content)
         except (UnidentifiedImageError, OSError, ValueError):
             (UPLOAD_DIRECTORY / sName).unlink(missing_ok=True)
-            raise HTTPException(status_code=400, detail=f"Invalid file: {sName}")
+            raise HTTPException(
+                status_code=400, detail=f"Invalid file: {sName}"
+            ) from None
 
     return {}
 
 
 @Router.get("/download/file/csv-student")
-async def Download_Template_file():
+async def Download_Template_file() -> FileResponse:
     if not TEMPLATE_CSV.is_file():
         raise HTTPException(status_code=404, detail="File not found")
 
@@ -78,7 +81,7 @@ async def Download_Template_file():
 
 
 @Router.get("/download/file/{Filename}")
-async def Download_file(Filename: str):
+async def Download_file(Filename: str) -> FileResponse:
     Target: Path = (UPLOAD_DIRECTORY / Filename).resolve()
     if Target.parent != UPLOAD_DIRECTORY.resolve() or not Target.is_file():
         raise HTTPException(status_code=404, detail="File not found")

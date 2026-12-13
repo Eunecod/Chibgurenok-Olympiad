@@ -19,13 +19,9 @@ async def InitDatabase() -> None:
 
 
 __all__ = [
-    "CBase",
-    "Engine",
-    "SessionFactory",
-    "GetDatabase",
-    "InitDatabase",
     "CAccounts",
     "CAdmin",
+    "CBase",
     "CDisciplines",
     "CMailbox",
     "COlympiads",
@@ -33,4 +29,8 @@ __all__ = [
     "CResults",
     "CSession",
     "CSubscriptions",
+    "Engine",
+    "GetDatabase",
+    "InitDatabase",
+    "SessionFactory",
 ]

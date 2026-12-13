@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,14 +11,20 @@ Router: APIRouter = APIRouter()
 
 
 @Router.get("/get/olympiads")
-async def Get_Olympiads_Endpoint(db: AsyncSession = Depends(GetDatabase)) -> dict:
+async def Get_Olympiads_Endpoint(
+    db: Annotated[AsyncSession, Depends(GetDatabase)],
+) -> dict[str, object]:
     _rows = (
-        await db.execute(
-            select(COlympiads, CDisciplines).join(
-                CDisciplines, CDisciplines.ID == COlympiads.Discipline
+        (
+            await db.execute(
+                select(COlympiads, CDisciplines).join(
+                    CDisciplines, CDisciplines.ID == COlympiads.Discipline
+                )
             )
         )
-    ).all()
+        .tuples()
+        .all()
+    )
 
     return {
         "olympiads": [
@@ -38,5 +46,7 @@ async def Get_Olympiads_Endpoint(db: AsyncSession = Depends(GetDatabase)) -> dic
 
 
 @Router.get("/get/disciplines")
-async def Get_Disciplines_Endpoint(db: AsyncSession = Depends(GetDatabase)) -> dict:
+async def Get_Disciplines_Endpoint(
+    db: Annotated[AsyncSession, Depends(GetDatabase)],
+) -> dict[str, object]:
     return {"disciplines": await ListDisciplines(db)}

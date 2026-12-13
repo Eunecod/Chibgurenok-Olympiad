@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,44 +21,49 @@ Router: APIRouter = APIRouter()
 
 @Router.get("/profile")
 async def Profile_Endpoint(
-    principal: Principal = Depends(RequireAuthenticated),
-    db: AsyncSession = Depends(GetDatabase),
-) -> dict:
+    principal: Annotated[Principal, Depends(RequireAuthenticated)],
+    db: Annotated[AsyncSession, Depends(GetDatabase)],
+) -> dict[str, object]:
     if principal.role != ROLE_USER:
         return {"payload": principal.payload, "olympiads": []}
 
     nAccount: int = principal.id
     _rows = (
-        await db.execute(
-            select(COlympiads, CDisciplines)
-            .select_from(CSubscriptions)
-            .join(COlympiads, COlympiads.ID == CSubscriptions.Olympiad_ID)
-            .join(CDisciplines, CDisciplines.ID == COlympiads.Discipline)
-            .where(CSubscriptions.Account_ID == nAccount)
+        (
+            await db.execute(
+                select(COlympiads, CDisciplines)
+                .select_from(CSubscriptions)
+                .join(COlympiads, COlympiads.ID == CSubscriptions.Olympiad_ID)
+                .join(CDisciplines, CDisciplines.ID == COlympiads.Discipline)
+                .where(CSubscriptions.Account_ID == nAccount)
+            )
         )
-    ).all()
+        .tuples()
+        .all()
+    )
 
-    setDone: set = set(
+    setDone: set[int] = set(
         (
             await db.execute(
                 select(CResults.Olympiad_ID).where(CResults.Account_ID == nAccount)
             )
         ).scalars()
     )
-    dictEnd: dict = dict(
-        (
+    dictEnd: dict[int, int] = {
+        nOlympiad: nEnd
+        for nOlympiad, nEnd in (
             await db.execute(
                 select(CSession.Olympiad_ID, CSession.End).where(
                     CSession.Account_ID == nAccount
                 )
             )
-        ).all()
-    )
+        ).tuples()
+    }
 
     nToday: int = CurrentDatestamp()
     nNow: int = CurrentTimestamp()
 
-    listOlympiad: list = []
+    listOlympiad: list[dict[str, object]] = []
     for olympiad, discipline in _rows:
         bActive: bool = olympiad.ID not in setDone and olympiad.Access_Date == nToday
         nEnd = dictEnd.get(olympiad.ID)

@@ -8,13 +8,13 @@ from ..db import CAccounts, COlympiads, CSubscriptions
 
 
 async def RegisterAccounts(
-    db: AsyncSession, listRows: list, listDisciplines: list[int]
-) -> list:
+    db: AsyncSession, listRows: list[tuple[str, str, str]], listDisciplines: list[int]
+) -> list[dict[str, str]]:
     """Создаёт аккаунты и подписки одной транзакцией.
 
     listRows - список (school, level, fullname). Возвращает данные для CSV с логинами и паролями.
     """
-    listOlympiad: list = list(
+    listOlympiad: list[int] = list(
         (
             await db.execute(
                 select(COlympiads.ID).where(COlympiads.Discipline.in_(listDisciplines))
@@ -24,15 +24,17 @@ async def RegisterAccounts(
         .all()
     )
 
-    listCredential: list = [CredentialGenerator() for _ in listRows]
+    listCredential: list[dict[str, str]] = [CredentialGenerator() for _ in listRows]
     # bcrypt медленный и блокирует цикл событий, поэтому хеширование идёт в потоках.
-    listHash: list = await gather(
-        *(to_thread(CreatePasshash, c["password"]) for c in listCredential)
+    listHash: list[str] = list(
+        await gather(
+            *(to_thread(CreatePasshash, c["password"]) for c in listCredential)
+        )
     )
 
-    listAccount: list = []
+    listAccount: list[CAccounts] = []
     for (sSchool, sLevel, sFullname), Credential, sHash in zip(
-        listRows, listCredential, listHash
+        listRows, listCredential, listHash, strict=True
     ):
         Account: CAccounts = CAccounts(
             School=sSchool,
@@ -59,5 +61,5 @@ async def RegisterAccounts(
             "Логин": Credential["login"],
             "Пароль": Credential["password"],
         }
-        for (_, _, sFullname), Credential in zip(listRows, listCredential)
+        for (_, _, sFullname), Credential in zip(listRows, listCredential, strict=True)
     ]

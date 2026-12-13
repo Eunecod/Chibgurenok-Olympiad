@@ -1,6 +1,8 @@
 import json
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import JsonValue, TypeAdapter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +21,9 @@ from ..services.scoring import ScoreReply, ZeroReply
 from .deps import Principal, RequireUser
 
 Router: APIRouter = APIRouter()
+_ReplyAdapter: TypeAdapter[list[dict[str, JsonValue]]] = TypeAdapter(
+    list[dict[str, JsonValue]]
+)
 
 
 async def _LoadContext(
@@ -75,9 +80,9 @@ async def _FindSession(
 @Router.get("/quiz/{quiz_id}")
 async def Quiz_Endpoint(
     quiz_id: int,
-    principal: Principal = Depends(RequireUser),
-    db: AsyncSession = Depends(GetDatabase),
-) -> dict:
+    principal: Annotated[Principal, Depends(RequireUser)],
+    db: Annotated[AsyncSession, Depends(GetDatabase)],
+) -> dict[str, object]:
     Olympiad, Quiz = await _LoadContext(db, quiz_id, principal.id)
 
     Session: CSession | None = await _FindSession(db, principal.id, Olympiad.ID)
@@ -108,23 +113,28 @@ async def Quiz_Endpoint(
 async def Quiz_Submit_Endpoint(
     quiz_id: int,
     Data: SubmitIn,
-    principal: Principal = Depends(RequireUser),
-    db: AsyncSession = Depends(GetDatabase),
-) -> dict:
+    principal: Annotated[Principal, Depends(RequireUser)],
+    db: Annotated[AsyncSession, Depends(GetDatabase)],
+) -> dict[str, object]:
     Olympiad, Quiz = await _LoadContext(db, quiz_id, principal.id)
 
     Session: CSession | None = await _FindSession(db, principal.id, Olympiad.ID)
     if Session is None:
         raise HTTPException(status_code=400, detail="Quiz was not started")
 
-    listUser: list = [item.model_dump() for item in Data.reply_body]
+    listUser: list[dict[str, JsonValue]] = [
+        item.model_dump() for item in Data.reply_body
+    ]
 
     # Ответы, присланные позже отведённого времени (с учётом допуска), сохраняются, но не оцениваются:
     # администратор может проверить их вручную.
     if CurrentTimestamp() > Session.End + QUIZ_GRACE_SECONDS:
         nAssessed, listBody = 0, ZeroReply(listUser)
     else:
-        nAssessed, listBody = ScoreReply(json.loads(Quiz.Quiz_Reply), listUser)
+        listCorrect: list[dict[str, JsonValue]] = _ReplyAdapter.validate_json(
+            Quiz.Quiz_Reply
+        )
+        nAssessed, listBody = ScoreReply(listCorrect, listUser)
 
     db.add(
         CResults(

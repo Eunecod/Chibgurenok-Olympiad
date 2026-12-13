@@ -1,10 +1,11 @@
 """Пароли, JWT-токены и генерация учётных данных."""
 
+from functools import cache
 from secrets import choice
 from string import ascii_letters, digits
 
 from bcrypt import checkpw, gensalt, hashpw
-from jwt import PyJWTError, decode, encode
+from jwt import PyJWTError, decode, encode  # pyright: ignore[reportUnknownVariableType]
 
 from ..config import ACCESS_TOKEN_EXPIRE_MINUTES, JWT_ALGORITHM, SECRET_KEY
 from .clock import CurrentTimestamp
@@ -33,26 +34,28 @@ def ComparePassword(sPassword: str, sPasshash: str | None) -> bool:
         return False
 
 
-_DUMMY_HASH: str | None = None
+@cache
+def _DummyHash() -> str:
+    return CreatePasshash("dummy-password")
 
 
 def CompareDummy(sPassword: str) -> None:
     """Выполняет сравнение с заведомо неверным хешем, чтобы время ответа
     не выдавало существование логина."""
-    global _DUMMY_HASH
-    if _DUMMY_HASH is None:
-        _DUMMY_HASH = CreatePasshash("dummy-password")
-    ComparePassword(sPassword, _DUMMY_HASH)
+    _ = ComparePassword(sPassword, _DummyHash())
 
 
 # --- Токены ----------------------------------------------------------------
 
 
 def TokenCreate(
-    Data: dict, nSub: int, sRole: str, nExp: int = ACCESS_TOKEN_EXPIRE_MINUTES
+    Data: dict[str, str],
+    nSub: int,
+    sRole: str,
+    nExp: int = ACCESS_TOKEN_EXPIRE_MINUTES,
 ) -> str:
     nNow: int = CurrentTimestamp()
-    Payload: dict = {
+    Payload: dict[str, object] = {
         "usr": Data,
         "sub": str(nSub),
         "role": sRole,
@@ -63,7 +66,7 @@ def TokenCreate(
     return encode(Payload, SECRET_KEY, algorithm=JWT_ALGORITHM)
 
 
-def TokenRead(sToken: str | None) -> dict:
+def TokenRead(sToken: str | None) -> dict[str, object]:
     """Возвращает полезную нагрузку токена или пустой словарь, если токен недействителен."""
     if not sToken:
         return {}
@@ -87,7 +90,7 @@ PASSWORD_LENGTH = 15
 _CHARACTERS: str = ascii_letters + digits
 
 
-def CredentialGenerator() -> dict:
+def CredentialGenerator() -> dict[str, str]:
     sLogin: str = "".join(choice(_CHARACTERS) for _ in range(LOGIN_LENGTH))
     sPassword: str = "".join(choice(_CHARACTERS) for _ in range(PASSWORD_LENGTH))
 

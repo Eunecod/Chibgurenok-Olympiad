@@ -1,19 +1,28 @@
-from typing import Any
+from collections.abc import Hashable
+from typing import cast
+
+from pydantic import JsonValue
+
+type Reply = list[dict[str, JsonValue]]
 
 
-def ScoreReply(QuizReply: list, UserReply: list) -> tuple[int, list]:
+def ScoreReply(QuizReply: Reply, UserReply: Reply) -> tuple[int, Reply]:
     """Проверяет ответы по id вопроса. Возвращает (сумма баллов, тело ответа для хранения)."""
-    dictUser: dict = {item.get("id"): item.get("answer") for item in UserReply}
+    dictUser: dict[object, JsonValue] = {
+        item.get("id"): item.get("answer") for item in UserReply
+    }
 
     nTotal: int = 0
-    listBody: list = []
+    listBody: Reply = []
     for question in QuizReply:
-        nID: Any = question.get("id")
-        answer: Any = dictUser.get(nID)
+        nID: JsonValue = question.get("id")
+        answer: JsonValue = dictUser.get(nID)
 
         nPoint: int = 0
         if _IsCorrect(question.get("correct"), answer):
-            nPoint = int(question.get("score") or 0)
+            Score: JsonValue = question.get("score")
+            if Score and isinstance(Score, (int, float, str)):
+                nPoint = int(Score)
 
         nTotal += nPoint
         listBody.append(
@@ -23,7 +32,7 @@ def ScoreReply(QuizReply: list, UserReply: list) -> tuple[int, list]:
     return nTotal, listBody
 
 
-def ZeroReply(UserReply: list) -> list:
+def ZeroReply(UserReply: Reply) -> Reply:
     return [
         {
             "id": item.get("id"),
@@ -34,13 +43,15 @@ def ZeroReply(UserReply: list) -> list:
     ]
 
 
-def _IsCorrect(Correct: Any, Answer: Any) -> bool:
+def _IsCorrect(Correct: JsonValue, Answer: JsonValue) -> bool:
     if Answer is None or Answer == [] or Answer == "":
         return False
 
     try:
         if isinstance(Correct, list) and isinstance(Answer, list):
-            return set(Correct) == set(Answer)
+            return set(cast("list[Hashable]", Correct)) == set(
+                cast("list[Hashable]", Answer)
+            )
         if isinstance(Correct, list) and isinstance(Answer, str):
             return Answer in Correct
         if isinstance(Correct, str) and isinstance(Answer, str):

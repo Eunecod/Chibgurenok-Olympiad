@@ -1,6 +1,9 @@
+# pyright: reportAny=false
+# Ответы `response.json()` в тестах динамические, поэтому reportAny здесь отключён.
 from io import BytesIO
 
 from conftest import Login
+from fastapi.testclient import TestClient
 from PIL import Image
 
 QUESTIONS = [
@@ -25,11 +28,11 @@ QUESTIONS = [
 ]
 
 
-def test_health(client):
+def test_health(client: TestClient) -> None:
     assert client.get("/api/health").json() == {"status": "ok"}
 
 
-def test_public_endpoints_and_headers(client):
+def test_public_endpoints_and_headers(client: TestClient) -> None:
     response = client.get("/api/get/disciplines")
     assert response.status_code == 200
     assert response.headers["x-content-type-options"] == "nosniff"
@@ -37,7 +40,7 @@ def test_public_endpoints_and_headers(client):
     assert client.get("/docs").status_code == 404
 
 
-def test_protected_requires_auth(client):
+def test_protected_requires_auth(client: TestClient) -> None:
     assert client.get("/api/protected").status_code == 401
     assert client.get("/api/profile").status_code == 401
     assert (
@@ -54,7 +57,7 @@ def test_protected_requires_auth(client):
     )
 
 
-def test_login_rate_limit_and_bad_token(client):
+def test_login_rate_limit_and_bad_token(client: TestClient) -> None:
     for _ in range(3):
         assert (
             client.post(
@@ -76,7 +79,7 @@ def test_login_rate_limit_and_bad_token(client):
     )
 
 
-def test_full_flow(client, admin, today):
+def test_full_flow(client: TestClient, admin: dict[str, str], today: int) -> None:
     # Администратор создаёт дисциплину и олимпиаду.
     disciplines = client.post(
         "/api/admin/create/discipline",
@@ -203,7 +206,9 @@ def test_full_flow(client, admin, today):
     assert client.get("/api/result").json()["results"][0]["assessed"] == 15
 
 
-def test_admin_management_and_password_policy(client, admin):
+def test_admin_management_and_password_policy(
+    client: TestClient, admin: dict[str, str]
+) -> None:
     assert (
         client.post(
             "/api/admin/create/administrator",
@@ -241,7 +246,7 @@ def _png() -> bytes:
     return buffer.getvalue()
 
 
-def test_upload_and_download_safety(client, admin):
+def test_upload_and_download_safety(client: TestClient, admin: dict[str, str]) -> None:
     assert (
         client.post(
             "/api/admin/upload/file",
