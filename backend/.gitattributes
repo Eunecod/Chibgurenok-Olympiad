@@ -1,0 +1,32 @@
+* text=auto
+
+# Исходники и конфиги
+*.py text diff=python
+*.pyi text diff=python
+*.toml text
+*.json text
+*.md text diff=markdown
+*.txt text
+*.yml text
+*.yaml text
+*.ini text
+*.cfg text
+
+# Скрипты и Dockerfile всегда с LF
+*.sh text eol=lf
+Dockerfile text eol=lf
+
+# Бинарные файлы
+*.db binary
+*.sqlite binary
+*.sqlite3 binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pyc binary
+*.pyo binary
+*.pyd binary
+*.so binary

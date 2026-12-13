@@ -1,0 +1,38 @@
+* text=auto
+
+# Исходники и конфиги
+*.js text eol=lf
+*.jsx text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.json text eol=lf
+*.css text eol=lf
+*.scss text eol=lf
+*.html text eol=lf diff=html
+*.svg text eol=lf
+*.md text diff=markdown
+*.yml text
+*.yaml text
+*.conf text eol=lf
+
+# Скрипты и Dockerfile всегда с LF
+*.sh text eol=lf
+Dockerfile text eol=lf
+
+# Lock-файл не показываем в диффах
+package-lock.json text eol=lf -diff
+
+# Бинарные файлы
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary

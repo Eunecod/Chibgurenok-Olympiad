@@ -1,2 +1,7 @@
 * text=auto
+
+# Скрипты, Docker и конфиги развёртывания всегда с LF
 *.sh text eol=lf
+Dockerfile text eol=lf
+docker-compose.yml text eol=lf
+*.md text

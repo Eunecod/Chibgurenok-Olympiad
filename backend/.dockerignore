@@ -1,0 +1,41 @@
+# Контекст сборки: backend/
+
+# Проект
+database/
+storage/
+tests/
+
+# VCS
+.git
+.gitignore
+.gitattributes
+
+# Python
+**/__pycache__/
+**/*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Окружение и секреты
+.env
+.env.*
+
+# Docker
+Dockerfile
+.dockerignore
+
+# Логи и прочее
+*.log
+pyrightconfig.json
+.vscode/
+.idea/

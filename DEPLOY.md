@@ -10,7 +10,7 @@ flowchart TD
     B --> V[(том chibgurenok-olympiad-data: БД и загрузки)]
 ```
 
-**Компилировать фронтенд вручную не нужно.** Сборка (`npm run build`) выполняется внутри Docker при сборке образа (`.docker/Dockerfile.frontend`). На сервере не нужны ни Node, ни Python, только Docker.
+**Компилировать фронтенд вручную не нужно.** Сборка (`npm run build`) выполняется внутри Docker при сборке образа (`frontend/Dockerfile`). На сервере не нужны ни Node, ни Python, только Docker.
 
 Что где настраивается:
 
@@ -112,37 +112,6 @@ docker restart <backend>
 ```
 
 Файл `backend/database/app.db` из репозитория — это локальная база разработки. Она находится под git вопреки `.gitignore`; уберите её из индекса: `git rm --cached backend/database/app.db`.
-
-## 6. Обновление
-
-1. `git push` изменений в ветку `main`.
-2. Portainer → Stacks → `chibgurenok-olympiad` → **Pull and redeploy** (включите *Re-pull image and redeploy*, если опция есть). Образы пересоберутся. Если новых изменений на сайте нет, выполните **Update the stack** с включённой пересборкой.
-3. Для автоматического обновления включите в стеке **Automatic updates** (по интервалу или через Webhook).
-
-Данные (БД и загрузки) лежат в томе `chibgurenok-olympiad-data` и при обновлении сохраняются. **Не удаляйте стек с опцией удаления томов.**
-
-## 7. Резервное копирование
-
-БД и загрузки находятся в томе `chibgurenok-olympiad-data`. Простой вариант — скрипт ниже (создаёт `backups/<дата>/app.db` и `upload.tar`):
-
-```bash
-bash scripts/server.sh backup
-```
-
-Скрипт использует `docker compose` из каталога репозитория, поэтому его нужно запускать в клоне репозитория на сервере и после того, как стек уже запущен. Для Portainer-стека достаточно выполнять его с тем же именем проекта, либо скопировать БД вручную: `docker cp <backend>:/data/database/app.db ./app.db`.
-
-## Запуск без Portainer (скриптом)
-
-Если нужно поднять всё одной командой на Linux-сервере (всё это тоже работает в Docker):
-
-```bash
-git clone https://github.com/Eunecod/Chibgurenok-Olympiad.git
-cd Chibgurenok-Olympiad
-bash scripts/server.sh up       # создаст .env с SECRET_KEY, соберёт и запустит, дождётся healthy
-bash scripts/server.sh admin    # первый администратор
-```
-
-Остальные команды: `update`, `backup`, `status`, `logs [сервис]`, `down`. Настройка Nginx Proxy Manager — по разделу 3. Один и тот же стек не следует одновременно вести через Portainer и через скрипт.
 
 ## Диагностика
 

@@ -1,16 +1,18 @@
-# backend
-backend/database/
-backend/storage/
-backend/.venv/
-backend/.pytest_cache/
-backend/dist/
-backend/src/*.egg-info/
-**/__pycache__/
-
-# frontend
-frontend/node_modules/
-frontend/dist/
-
 # deployment
 .env
+.env.*
+!.env.example
 backups/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo

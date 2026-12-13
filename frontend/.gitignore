@@ -1,0 +1,49 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Build output
+dist/
+dist-ssr/
+build/
+*.local
+
+# Testing / coverage
+coverage/
+*.lcov
+.nyc_output
+
+# Caches
+.cache/
+.eslintcache
+.stylelintcache
+.parcel-cache/
+.vite/
+*.tsbuildinfo
+
+# Optional npm cache / REPL history
+.npm
+.node_repl_history
+
+# Packed archives
+*.tgz
+
+# Environment
+.env
+.env.*
+!.env.example
